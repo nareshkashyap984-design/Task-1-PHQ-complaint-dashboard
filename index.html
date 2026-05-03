@@ -30,17 +30,17 @@
         <strong id="pendingCount">0</strong>
       </article>
       <article class="summary-card">
-        <span>In Progress</span>
+        <span>Online Source</span>
         <strong id="progressCount">0</strong>
       </article>
       <article class="summary-card">
-        <span>Resolved</span>
+        <span>EO Assigned</span>
         <strong id="resolvedCount">0</strong>
       </article>
     </section>
 
     <section class="controls" aria-label="Filters">
-      <input id="searchInput" type="search" placeholder="Search by complaint ID, complainant, police station, category">
+      <input id="searchInput" type="search" placeholder="Search by complaint no, sr no, complainant, mobile, district, PS, incident type, status">
       <select id="statusFilter">
         <option value="">All Status</option>
       </select>
@@ -59,7 +59,7 @@
 
       <article class="panel">
         <div class="panel-heading">
-          <h2>Category Breakdown</h2>
+          <h2>Source Breakdown</h2>
         </div>
         <div id="categoryChart" class="bar-chart"></div>
       </article>
@@ -77,11 +77,12 @@
               <th>Complaint ID</th>
               <th>Date</th>
               <th>Complainant</th>
+              <th>Mobile</th>
               <th>Police Station</th>
-              <th>Category</th>
+              <th>District</th>
+              <th>Incident Type</th>
               <th>Status</th>
-              <th>Assigned Officer</th>
-              <th>Priority</th>
+              <th>Source</th>
             </tr>
           </thead>
           <tbody id="complaintsBody"></tbody>

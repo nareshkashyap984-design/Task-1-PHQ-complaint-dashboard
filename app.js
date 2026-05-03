@@ -74,16 +74,65 @@ function normalizeKey(value) {
 }
 
 function normalizeComplaint(record) {
+  const firstName = record.first_name || "";
+  const lastName = record.last_name || "";
+  const complainantName = [firstName, lastName].filter(Boolean).join(" ").trim();
+  const status = record.status_group || record.status || record.status_raw || record.status_of_complaint || "Pending";
+  const statusDetail = record.status_of_complaint || record.status_raw || status;
+  const address = [
+    record.address_line1,
+    record.address_line2,
+    record.address_line3,
+    record.village,
+    record.tehsil
+  ].filter(Boolean).join(", ");
+
   return {
-    complaint_id: record.complaint_id || record.id || "",
-    date: record.date || record.received_date || "",
-    complainant: record.complainant || record.name || "",
-    police_station: record.police_station || record.station || "",
-    category: record.category || record.complaint_type || "",
-    status: record.status || "Pending",
-    assigned_officer: record.assigned_officer || record.officer || "",
-    priority: record.priority || "Normal"
+    complaint_id: record.compl_reg_num || record.complaint_id || record.id || "",
+    complaint_srno: record.compl_srno || "",
+    date: formatDate(record.compl_reg_dt || record.date || record.received_date || ""),
+    complainant: record.complainant || record.name || complainantName || "Not Specified",
+    mobile: record.mobile || "",
+    gender: record.gender || "",
+    age: record.age || "",
+    address,
+    district: record.address_district || record.district_name || "",
+    police_station: record.address_ps || record.police_station || record.station || record.submit_ps_cd || "",
+    category: record.crime_category || record.incident_type || record.type_of_complaint || record.class_of_incident || record.category || record.complaint_type || "Not Specified",
+    description: record.compl_desc || record.description || "",
+    incident_place: record.incident_plc || "",
+    reception_mode: record.reception_mode || "",
+    source: record.complaint_source || record.reception_mode || "",
+    status,
+    status_detail: statusDetail,
+    assigned_officer: record.io_details || record.assigned_officer || record.officer || "EO Not Assigned",
+    respondent_categories: record.respondent_categories || "",
+    purpose: record.complaint_purpose || "",
+    priority: record.priority || derivePriority(statusDetail, record.compl_desc || "")
   };
+}
+
+function formatDate(value) {
+  if (!value) {
+    return "";
+  }
+  const parsed = new Date(value);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  }
+  return value;
+}
+
+function derivePriority(statusDetail, description) {
+  const text = `${statusDetail} ${description}`.toLowerCase();
+  if (text.includes("urgent") || text.includes("high priority") || text.includes("immediate")) {
+    return "High";
+  }
+  return "Normal";
 }
 
 function setComplaints(complaints) {
@@ -124,9 +173,15 @@ function applyFilters() {
   state.filtered = state.complaints.filter((item) => {
     const searchable = [
       item.complaint_id,
+      item.complaint_srno,
       item.complainant,
+      item.mobile,
+      item.district,
       item.police_station,
       item.category,
+      item.description,
+      item.status_detail,
+      item.source,
       item.assigned_officer,
       item.priority
     ].join(" ").toLowerCase();
@@ -142,15 +197,15 @@ function applyFilters() {
 function render() {
   renderSummary();
   renderChart(elements.statusChart, countBy(state.filtered, "status"));
-  renderChart(elements.categoryChart, countBy(state.filtered, "category"));
+  renderChart(elements.categoryChart, countBy(state.filtered, "source"));
   renderTable();
 }
 
 function renderSummary() {
   elements.totalCount.textContent = state.filtered.length;
   elements.pendingCount.textContent = countMatchingStatus("Pending");
-  elements.progressCount.textContent = countMatchingStatus("In Progress");
-  elements.resolvedCount.textContent = countMatchingStatus("Resolved");
+  elements.progressCount.textContent = state.filtered.filter((item) => item.source.toLowerCase() === "online").length;
+  elements.resolvedCount.textContent = state.filtered.filter((item) => item.assigned_officer && item.assigned_officer !== "EO Not Assigned").length;
   elements.recordCount.textContent = `${state.filtered.length} records`;
 }
 
@@ -192,11 +247,12 @@ function renderTable() {
       <td>${escapeHtml(item.complaint_id)}</td>
       <td>${escapeHtml(item.date)}</td>
       <td>${escapeHtml(item.complainant)}</td>
+      <td>${escapeHtml(item.mobile)}</td>
       <td>${escapeHtml(item.police_station)}</td>
+      <td>${escapeHtml(item.district)}</td>
       <td>${escapeHtml(item.category)}</td>
-      <td><span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td>
-      <td>${escapeHtml(item.assigned_officer)}</td>
-      <td><span class="badge ${priorityClass(item.priority)}">${escapeHtml(item.priority)}</span></td>
+      <td><span class="badge ${statusClass(item.status)}">${escapeHtml(item.status_detail)}</span></td>
+      <td>${escapeHtml(item.source)}</td>
     `;
     elements.complaintsBody.appendChild(row);
   });

@@ -150,3 +150,16 @@ data/sample_complaints.csv
 ```
 
 You can also use the `Upload CSV` button in the portal to test official CSV data manually.
+
+## PHQ CSV Structure
+
+The portal now supports the April 2026 PHQ complaint CSV structure, including:
+
+- `complRegNum`, `complRegDt`, `complDesc`, `complSrno`
+- `firstName`, `lastName`, `mobile`, `age`
+- `addressDistrict`, `addressPs`
+- `receptionMode`, `incidentType`, `incidentPlc`
+- `statusRaw`, `statusGroup`, `statusOfComplaint`
+- `complaintSource`, `respondentCategories`
+
+The included `data/sample_complaints.csv` has been replaced with the provided April 2026 complaint CSV.
