@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal 1 - Complaint Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="topbar">
+      <div>
+        <p class="eyebrow">Police Headquarter</p>
+        <h1>Complaint Dashboard</h1>
+      </div>
+      <label class="upload-button">
+        <span>Upload CSV</span>
+        <input id="csvInput" type="file" accept=".csv,text/csv">
+      </label>
+    </section>
+    <p id="dataStatus" class="data-status">Loading complaint data...</p>
+
+    <section class="summary-grid" aria-label="Complaint summary">
+      <article class="summary-card">
+        <span>Total Complaints</span>
+        <strong id="totalCount">0</strong>
+      </article>
+      <article class="summary-card">
+        <span>Pending</span>
+        <strong id="pendingCount">0</strong>
+      </article>
+      <article class="summary-card">
+        <span>In Progress</span>
+        <strong id="progressCount">0</strong>
+      </article>
+      <article class="summary-card">
+        <span>Resolved</span>
+        <strong id="resolvedCount">0</strong>
+      </article>
+    </section>
+
+    <section class="controls" aria-label="Filters">
+      <input id="searchInput" type="search" placeholder="Search by complaint ID, complainant, police station, category">
+      <select id="statusFilter">
+        <option value="">All Status</option>
+      </select>
+      <select id="stationFilter">
+        <option value="">All Police Stations</option>
+      </select>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Status Breakdown</h2>
+        </div>
+        <div id="statusChart" class="bar-chart"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Category Breakdown</h2>
+        </div>
+        <div id="categoryChart" class="bar-chart"></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Complaint Records</h2>
+        <span id="recordCount">0 records</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Complaint ID</th>
+              <th>Date</th>
+              <th>Complainant</th>
+              <th>Police Station</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Assigned Officer</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody id="complaintsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
