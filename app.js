@@ -1,14 +1,26 @@
 const state = {
   complaints: [],
-  filtered: []
+  filtered: [],
+  lookups: {
+    districts: {},
+    offices: {},
+    policeStations: {}
+  }
 };
 
 const sampleCsvPath = "data/sample_complaints.csv";
+const lookupPaths = {
+  districts: "data/districts.csv",
+  offices: "data/offices.csv",
+  policeStations: "data/police-stations.csv"
+};
 
 const elements = {
   csvInput: document.getElementById("csvInput"),
   searchInput: document.getElementById("searchInput"),
   statusFilter: document.getElementById("statusFilter"),
+  districtFilter: document.getElementById("districtFilter"),
+  officeFilter: document.getElementById("officeFilter"),
   stationFilter: document.getElementById("stationFilter"),
   totalCount: document.getElementById("totalCount"),
   pendingCount: document.getElementById("pendingCount"),
@@ -59,13 +71,62 @@ function parseCsv(text) {
     rows.push(row);
   }
 
+  return parseCsvRecordsFromRows(rows).map(normalizeComplaint);
+}
+
+function parseCsvRecords(text) {
+  const rows = [];
+  let current = "";
+  let row = [];
+  let inQuotes = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    const next = text[index + 1];
+
+    if (char === '"' && inQuotes && next === '"') {
+      current += '"';
+      index += 1;
+    } else if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (char === "," && !inQuotes) {
+      row.push(current.trim());
+      current = "";
+    } else if ((char === "\n" || char === "\r") && !inQuotes) {
+      if (char === "\r" && next === "\n") {
+        index += 1;
+      }
+      row.push(current.trim());
+      if (row.some(Boolean)) {
+        rows.push(row);
+      }
+      row = [];
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+
+  if (current || row.length) {
+    row.push(current.trim());
+    rows.push(row);
+  }
+
+  return parseCsvRecordsFromRows(rows);
+}
+
+function parseCsvRecordsFromRows(rows) {
+  if (!rows.length) {
+    return [];
+  }
+
   const headers = rows.shift().map(normalizeKey);
   return rows.map((values) => {
     const record = {};
     headers.forEach((header, index) => {
       record[header] = values[index] || "";
     });
-    return normalizeComplaint(record);
+    return record;
   });
 }
 
@@ -106,10 +167,21 @@ function normalizeComplaint(record) {
     status,
     status_detail: statusDetail,
     assigned_officer: record.io_details || record.assigned_officer || record.officer || "EO Not Assigned",
+    transfer_district_cd: record.transfer_district_cd || "",
+    transfer_office_cd: record.transfer_office_cd || "",
+    transfer_ps_cd: record.transfer_ps_cd || "",
+    transfer_district: lookupName("districts", record.transfer_district_cd),
+    transfer_office: lookupName("offices", record.transfer_office_cd),
+    transfer_police_station: lookupName("policeStations", record.transfer_ps_cd),
     respondent_categories: record.respondent_categories || "",
     purpose: record.complaint_purpose || "",
     priority: record.priority || derivePriority(statusDetail, record.compl_desc || "")
   };
+}
+
+function lookupName(group, id) {
+  const key = String(id || "").trim();
+  return key && state.lookups[group][key] ? state.lookups[group][key] : "";
 }
 
 function formatDate(value) {
@@ -136,16 +208,35 @@ function derivePriority(statusDetail, description) {
 }
 
 function setComplaints(complaints) {
-  state.complaints = complaints;
+  state.complaints = complaints.map(enrichComplaint);
   populateFilters();
   applyFilters();
+}
+
+function enrichComplaint(item) {
+  const transferDistrict = item.transfer_district || lookupName("districts", item.transfer_district_cd);
+  const transferOffice = item.transfer_office || lookupName("offices", item.transfer_office_cd);
+  const transferPoliceStation = item.transfer_police_station || lookupName("policeStations", item.transfer_ps_cd);
+
+  return {
+    ...item,
+    transfer_district: transferDistrict,
+    transfer_office: transferOffice,
+    transfer_police_station: transferPoliceStation,
+    district: transferDistrict || item.district,
+    police_station: transferPoliceStation || item.police_station
+  };
 }
 
 function populateFilters() {
   const statuses = uniqueValues(state.complaints.map((item) => item.status));
   const stations = uniqueValues(state.complaints.map((item) => item.police_station));
+  const districts = uniqueValues(state.complaints.map((item) => item.district));
+  const offices = uniqueValues(state.complaints.map((item) => item.transfer_office));
 
   fillSelect(elements.statusFilter, "All Status", statuses);
+  fillSelect(elements.districtFilter, "All Districts", districts);
+  fillSelect(elements.officeFilter, "All Offices", offices);
   fillSelect(elements.stationFilter, "All Police Stations", stations);
 }
 
@@ -168,6 +259,8 @@ function uniqueValues(values) {
 function applyFilters() {
   const query = elements.searchInput.value.trim().toLowerCase();
   const status = elements.statusFilter.value;
+  const district = elements.districtFilter.value;
+  const office = elements.officeFilter.value;
   const station = elements.stationFilter.value;
 
   state.filtered = state.complaints.filter((item) => {
@@ -178,6 +271,10 @@ function applyFilters() {
       item.mobile,
       item.district,
       item.police_station,
+      item.transfer_office,
+      item.transfer_district_cd,
+      item.transfer_office_cd,
+      item.transfer_ps_cd,
       item.category,
       item.description,
       item.status_detail,
@@ -188,6 +285,8 @@ function applyFilters() {
 
     return (!query || searchable.includes(query)) &&
       (!status || item.status === status) &&
+      (!district || item.district === district) &&
+      (!office || item.transfer_office === office) &&
       (!station || item.police_station === station);
   });
 
@@ -250,6 +349,7 @@ function renderTable() {
       <td>${escapeHtml(item.mobile)}</td>
       <td>${escapeHtml(item.police_station)}</td>
       <td>${escapeHtml(item.district)}</td>
+      <td>${escapeHtml(item.transfer_office)}</td>
       <td>${escapeHtml(item.category)}</td>
       <td><span class="badge ${statusClass(item.status)}">${escapeHtml(item.status_detail)}</span></td>
       <td>${escapeHtml(item.source)}</td>
@@ -277,6 +377,14 @@ function escapeHtml(value) {
 }
 
 function loadComplaints() {
+  loadLookups()
+    .catch(function () {
+      return null;
+    })
+    .then(fetchComplaints);
+}
+
+function fetchComplaints() {
   fetch("/api/complaints")
     .then(function (response) {
       if (!response.ok) {
@@ -292,6 +400,31 @@ function loadComplaints() {
         : "Loaded from Neon database API.";
     })
     .catch(loadSampleData);
+}
+
+function loadLookups() {
+  return Promise.all([
+    loadLookupCsv(lookupPaths.districts, "districts"),
+    loadLookupCsv(lookupPaths.offices, "offices"),
+    loadLookupCsv(lookupPaths.policeStations, "policeStations")
+  ]);
+}
+
+function loadLookupCsv(path, group) {
+  return fetch(path)
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error("Lookup unavailable");
+      }
+      return response.text();
+    })
+    .then(function (text) {
+      parseCsvRecords(text).forEach(function (record) {
+        if (record.id && record.name) {
+          state.lookups[group][String(record.id)] = record.name;
+        }
+      });
+    });
 }
 
 function loadSampleData() {
@@ -325,6 +458,8 @@ elements.csvInput.addEventListener("change", function (event) {
 
 elements.searchInput.addEventListener("input", applyFilters);
 elements.statusFilter.addEventListener("change", applyFilters);
+elements.districtFilter.addEventListener("change", applyFilters);
+elements.officeFilter.addEventListener("change", applyFilters);
 elements.stationFilter.addEventListener("change", applyFilters);
 
 loadComplaints();

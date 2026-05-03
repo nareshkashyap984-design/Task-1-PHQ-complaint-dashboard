@@ -78,15 +78,21 @@ https://console.neon.tech
 database/schema.sql
 ```
 
-4. Then run:
+4. Then run the lookup seed file. This inserts district, office, and police-station master tables used for ID-based filtering:
+
+```text
+database/lookup-seed.sql
+```
+
+5. Then run:
 
 ```text
 database/seed.sql
 ```
 
-5. Copy the Neon database connection string.
+6. Copy the Neon database connection string.
 
-6. In Vercel, add an environment variable:
+7. In Vercel, add an environment variable:
 
 ```text
 DATABASE_URL=postgresql://USER:PASSWORD@HOST.neon.tech/DATABASE?sslmode=require
@@ -163,3 +169,11 @@ The portal now supports the April 2026 PHQ complaint CSV structure, including:
 - `complaintSource`, `respondentCategories`
 
 The included `data/sample_complaints.csv` has been replaced with the provided April 2026 complaint CSV.
+
+Additional lookup CSVs are included for ID-based display and filtering:
+
+- `data/districts.csv`
+- `data/offices.csv`
+- `data/police-stations.csv`
+
+The dashboard maps `transferDistrictCd`, `transferOfficeCd`, and `transferPsCd` to readable names for table display, index-style lookup, and filters.
