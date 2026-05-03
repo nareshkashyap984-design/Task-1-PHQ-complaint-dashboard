@@ -1,5 +1,48 @@
 const { neon } = require("@neondatabase/serverless");
 
+const sampleComplaints = [
+  {
+    complaint_id: "CMP-001",
+    date: "2026-02-01",
+    complainant: "Ramesh Kumar",
+    police_station: "PS Quilla",
+    category: "Fraud",
+    status: "Pending",
+    assigned_officer: "ASI Sandeep",
+    priority: "High"
+  },
+  {
+    complaint_id: "CMP-002",
+    date: "2026-02-03",
+    complainant: "Sunita Devi",
+    police_station: "PS Samalkha",
+    category: "Domestic Dispute",
+    status: "In Progress",
+    assigned_officer: "SI Pooja",
+    priority: "Normal"
+  },
+  {
+    complaint_id: "CMP-003",
+    date: "2026-02-05",
+    complainant: "Amit Malik",
+    police_station: "PS Tehsil Camp",
+    category: "Theft",
+    status: "Resolved",
+    assigned_officer: "HC Ravinder",
+    priority: "Normal"
+  },
+  {
+    complaint_id: "CMP-004",
+    date: "2026-02-07",
+    complainant: "Naveen Sharma",
+    police_station: "PS Sector 13/17",
+    category: "Cyber Complaint",
+    status: "Pending",
+    assigned_officer: "SI Manish",
+    priority: "High"
+  }
+];
+
 module.exports = function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
@@ -19,9 +62,9 @@ module.exports = function handler(req, res) {
   }
 
   if (!process.env.DATABASE_URL) {
-    res.statusCode = 500;
+    res.statusCode = 200;
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ error: "DATABASE_URL is not configured" }));
+    res.end(JSON.stringify({ source: "sample", records: sampleComplaints }));
     return;
   }
 
@@ -43,7 +86,7 @@ module.exports = function handler(req, res) {
     .then(function (rows) {
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(rows));
+      res.end(JSON.stringify({ source: "neon", records: rows }));
     })
     .catch(function (error) {
       res.statusCode = 500;

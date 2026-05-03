@@ -229,8 +229,11 @@ function loadComplaints() {
       return response.json();
     })
     .then(function (complaints) {
-      setComplaints(complaints.map(normalizeComplaint));
-      elements.dataStatus.textContent = "Loaded from Neon database API.";
+      const payload = Array.isArray(complaints) ? { source: "neon", records: complaints } : complaints;
+      setComplaints(payload.records.map(normalizeComplaint));
+      elements.dataStatus.textContent = payload.source === "sample"
+        ? "Loaded sample API data. Add Neon DATABASE_URL in Vercel for live database data."
+        : "Loaded from Neon database API.";
     })
     .catch(loadSampleData);
 }
